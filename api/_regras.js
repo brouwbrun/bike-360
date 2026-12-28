@@ -1,5 +1,5 @@
 // Regras do ranking: o que é aceito e como a lista de cada fase é montada.
-export const MIN = [80, 80, 78, 84], MAX = 900, TETO = 100;
+export const MIN = [72, 72, 70, 76], MAX = 900, TETO = 100;
 const FEIAS = /PUTA|PUTO|CARALH|BUCET|VIAD|CUZAO|MERDA|FODA|FODE|PORRA|PIROCA|NAZI|HITLER|MACACO|ESTUPR/;
 export const limpa = t => String(t ?? '').normalize('NFD').replace(/[^a-zA-Z0-9 ]/g, '').toUpperCase().trim().slice(0, 10);
 export function confere(b) {

@@ -5,7 +5,7 @@ JB=r"""window.ultCai='';{const c0=cai;cai=function(p,t,g){if(!p.ia&&p.queda<=0)u
  if(tipo=='parado'){e.x=0}else if(tipo=='lado'){e.x=.6}else{piloto(p,e);let x=e.x;if(tipo!='piloto'){const D=tipo=='bom'||tipo=='forte'?9:tipo=='medio'?14:20,N=tipo=='bom'||tipo=='forte'?.12:tipo=='medio'?.24:.38;ru+=((R()-.5)*2-ru)*.06;fila.push(x);x=fila.length>D?fila.shift():0;x=x*(tipo=='novato'?.75:.9)+ru*N*4;if(Math.abs(x)<.08)x=0;e.x=Math.max(-1,Math.min(1,x))}
   if(tipo=='forte'&&!p.ar&&Math.abs(e.x)<.45&&naRampa(p.s)<=0)e.y=-1;if((tipo=='bom'||tipo=='forte')&&p.abismo&&p.ar&&!p.asa){e.man=p.tAr>.6&&p.tAr<2.3}}
  simula(1/60);const c=p.queda>0;if(c&&!an){q++;const m=ultCai;mot[m]=(mot[m]||0)+1}an=c;vm=Math.max(vm,p.v)}
- const pos=1+RS.filter(r=>r.s>P.s).length;const gp=Math.round(P.s-Math.max(...RS.map(r=>r.s)));return{gp,t:+tempo.toFixed(1),pos,q,pts:Math.round(P.pts),mot}};"""
+ const pos=1+RS.filter(r=>r.s>P.s).length;const gp=Math.round(P.s-Math.max(...RS.map(r=>r.s)));return{it:JSON.stringify(colh).replace(/["{}]/g,''),fim:$('fT').textContent,sal:SV.saldo,gp,t:+tempo.toFixed(1),pos,q,pts:Math.round(P.pts),mot}};"""
 if __name__=='__main__':
     with pagina(160,280) as c:
         c.on('pageerror',lambda e:print('ERRO',str(e)[:200]))
