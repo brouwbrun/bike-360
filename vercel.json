@@ -2,6 +2,7 @@
   "outputDirectory": "jogo",
   "buildCommand": "",
   "framework": null,
+  "regions": ["gru1"],
   "headers": [
     { "source": "/(.*)\\.(webp|jpg)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ]
