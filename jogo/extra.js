@@ -2,11 +2,11 @@
 const LINK=location.protocol=='https:'&&!/claude/.test(location.hostname)?location.origin+'/':'https://claude.ai/artifact/MFdxfjzTWsxkKcwhFC2iZU';
 const LOJA={
  quadro:{t:'Quadro',l:[['Grafite',0,{quadro:0x1c1e22}],['Branco gelo',3000,{quadro:0xe4e4de}],['Vermelho',6000,{quadro:0xa80f18}],['Azul-petróleo',9000,{quadro:0x0b5a66}],['Verde-limão',14000,{quadro:0x86c70c}],['Ouro',30000,{quadro:0xd39a24,metal:.95}]]},
- roda:{t:'Rodas',l:[['Pretas',0,{aro:0x17181a}],['Prata',4000,{aro:0xc9ccd0}],['Laranja',7000,{aro:0xe2560c}],['Douradas',12000,{aro:0xc9962a}],['Néon verde',26000,{aro:0x1c2a08,neon:0x9dff10}],['Néon rosa',26000,{aro:0x2a0820,neon:0xff2aa0}]]},
- detalhe:{t:'Suspensão e detalhes',l:[['Laranja',0,{detalhe:0xe2560c}],['Preta',2500,{detalhe:0x1a1b1e}],['Azul',5000,{detalhe:0x1858e0}],['Roxa',8000,{detalhe:0x6a1fc0}],['Dourada',15000,{detalhe:0xd9a12c}]]},
+ roda:{t:'Rodas',l:[['Vermelhas',0,{aro:0xc4101a}],['Prata',4000,{aro:0xc9ccd0}],['Laranja',7000,{aro:0xe2560c}],['Douradas',12000,{aro:0xc9962a}],['Néon verde',26000,{aro:0x1c2a08,neon:0x9dff10}],['Néon rosa',26000,{aro:0x2a0820,neon:0xff2aa0}]]},
+ detalhe:{t:'Suspensão e detalhes',l:[['Vermelha',0,{detalhe:0xd8161c}],['Preta',2500,{detalhe:0x1a1b1e}],['Azul',5000,{detalhe:0x1858e0}],['Roxa',8000,{detalhe:0x6a1fc0}],['Dourada',15000,{detalhe:0xd9a12c}]]},
  manopla:{t:'Manoplas',l:[['Pretas',0,{manopla:0x1a1b1e}],['Vermelhas',1500,{manopla:0xb0141c}],['Azuis',1500,{manopla:0x1a50d8}],['Verde-limão',3000,{manopla:0x9bd514}],['Brancas',3000,{manopla:0xe8e6de}]]},
- cap:{t:'Capacete',l:[['Branco',0,{capacete:0xece9e0}],['Preto',3000,{capacete:0x151619}],['Vermelho',5000,{capacete:0xa81018}],['Amarelo',8000,{capacete:0xe8b30c}],['Cromado',22000,{capacete:0xd8dce2,cromo:1}]]},
- roupa:{t:'Roupa',l:[['Azul',0,{camisa:0x2463dc,camisa2:0xf0eee6,calca:0x33363e}],['Preta',4000,{camisa:0x1b1c20,camisa2:0xffd31a,calca:0x111214}],['Rosa',7000,{camisa:0xd81e74,camisa2:0xf4eeea,calca:0x1b181c}],['Brasil',12000,{camisa:0xf2c40c,camisa2:0x0b7a34,calca:0x123a9a}],['Laranja',9000,{camisa:0xe2560c,camisa2:0x17181a,calca:0x222226}],['Branca',16000,{camisa:0xe6e4dc,camisa2:0xa80f18,calca:0xd8d6cf}]]}};
+ cap:{t:'Capacete',l:[['Preto',0,{capacete:0x17181b}],['Branco',3000,{capacete:0xece9e0}],['Vermelho',5000,{capacete:0xa81018}],['Amarelo',8000,{capacete:0xe8b30c}],['Cromado',22000,{capacete:0xd8dce2,cromo:1}]]},
+ roupa:{t:'Roupa',l:[['Azul',0,{camisa:0x1c49d8,camisa2:0xf4f3ee,calca:0x55555e,faixa:0x1272ff}],['Preta',4000,{camisa:0x1b1c20,camisa2:0xffd31a,calca:0x111214}],['Rosa',7000,{camisa:0xd81e74,camisa2:0xf4eeea,calca:0x1b181c}],['Brasil',12000,{camisa:0xf2c40c,camisa2:0x0b7a34,calca:0x123a9a}],['Laranja',9000,{camisa:0xe2560c,camisa2:0x17181a,calca:0x222226}],['Branca',16000,{camisa:0xe6e4dc,camisa2:0xa80f18,calca:0xd8d6cf}]]}};
 const CATS=Object.keys(LOJA);
 // cada categoria melhora uma coisa; vale a melhor peça que você tem, então a cor em uso é livre
 const FAZ={quadro:['vel','Velocidade máxima',5],roda:['ader','Aderência nas curvas',30],detalhe:['amo','Tolerância no pouso',28],manopla:['man','Resposta da direção',18],cap:['cas','Equilíbrio nas batidas',20],roupa:['aero','Menos resistência do ar',8]};
@@ -16,7 +16,7 @@ const SV=Object.assign({saldo:0,tem:{},usa:{},nome:guarda.ler('serra-recorde')?'
 for(const c of CATS){SV.tem[c]=(SV.tem[c]||[0]).filter(i=>LOJA[c].l[i]);SV.usa[c]=SV.usa[c]||0}
 const salva=()=>guarda.por('b360',SV);
 const limpa=(t,n)=>String(t).normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').toUpperCase().trim().slice(0,n);
-const visual=prova=>{const o={num:SV.num||'7',nome:SV.nome||'PILOTO',tinta:'#fff',tenis:0xe8e6e0};for(const c of CATS)Object.assign(o,LOJA[c].l[prova&&prova.c==c?prova.i:SV.usa[c]][2]);return o};
+const visual=prova=>{const o={num:SV.num||'7',nome:SV.nome||'PILOTO',tinta:'#fff',tenis:0xf2f1ec};for(const c of CATS)Object.assign(o,LOJA[c].l[prova&&prova.c==c?prova.i:SV.usa[c]][2]);return o};
 const vesteEu=prova=>{const v=visual(prova);eu.veste(v);mao.userData.veste(v)};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},pt=n=>Math.round(n).toLocaleString('pt-BR');
 

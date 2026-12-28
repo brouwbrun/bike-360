@@ -96,6 +96,12 @@ function torcida(){const L=[];GENTE.length=0;const GR=[];const h=q=>{const v=Mat
    fragmentShader:AR+`varying vec3 vW,vN,vC;void main(){vec3 N=normalize(vN),V=normalize(vW-cameraPosition);vec3 c=vC*(LUZ*(clamp(dot(N,uS)*.85+.12,0.,1.)+.25*pow(max(dot(V,uS),0.),3.)*(1.-abs(dot(N,V))))+ceuAmb(N.y)*1.05+farol(vW,N));gl_FragColor=vec4(ar(c,vW),0.);}`}),D=new THREE.Object3D(),C=new THREE.Color();mG.defines={USE_INSTANCING_COLOR:''};
   for(const[s,Q]of GR)for(let v=0;v<3;v++){const E=Q.filter(q=>Math.floor(q[3]*997)%3==v);if(!E.length)continue;const m=new THREE.InstancedMesh(peca('gente'+(v+1)),mG,E.length);E.forEach((q,i)=>{const sp=-q[2];D.position.set(q[0],q[1],q[2]);D.rotation.set(0,Math.atan2(eixoX(sp-5)-q[0],5)+(q[3]-.5)*.6,0);D.scale.setScalar(.88+.12*q[3]);D.updateMatrix();m.setMatrixAt(i,D.matrix);m.setColorAt(i,C.setRGB(q[3],0,0))});m.frustumCulled=false;m.userData={s,a:70,b:120,gente:1};CENAS.push(m);pistaG.add(m)}}
 // ---- física ----
+// rivais: visual e jeito de correr. curva/reta: ritmo; peso: força no contato; briga: quanto procura você
+const RIVAL=[
+ {nome:'TREMBA',fala:'Curvas fechadas',tag:'#d0121b',curva:-.16,reta:.05,vm:-1,peso:1.45,briga:.75,
+  cor:{rival:1,num:'13',nome:'TREMBA',tinta:'#fff',tipo:1,camisa:0xcf141d,camisa2:0x141416,calca:0x1b1b1f,gola:0xb01018,quadro:0x17181b,detalhe:0xd0121b,aro:0xc4101a,capacete:0x17181b,capFx:0xcf141d,visor:0x1b1c20,lente:0xff5a4a,tenis:0xe6e4de,manopla:0x1a1b1e}},
+ {nome:'RAPIDÃO',fala:'Velocidade máxima',tag:'#f5c211',curva:.14,reta:-.10,vm:2.5,peso:.85,briga:.2,
+  cor:{rival:1,num:'44',nome:'RAPIDÃO',tinta:'#111',tipo:2,camisa:0xf0b40a,camisa2:0x141416,calca:0x4d4f55,gola:0x151517,quadro:0x17181b,detalhe:0xf0b40a,aro:0x17181a,capacete:0xf0b40a,capFx:0x151619,visor:0xf0b40a,graf:1,lente:0xffd27a,tenis:0xe6e4de,manopla:0x1a1b1e}}];
 const G=9.8,GA=23,VM=58,DT=Math.PI*2;
 // dificuldade por fase. as: quanto a bike acompanha a curva sozinha; bo: até onde dá para sair da trilha; mu: batida que derruba no paredão; al/fr/pu: ritmo dos rivais
 const DIF=[{as:1.35,bo:8.8,mu:11,al:-6,fr:.9,pu:.16},{as:1.1,bo:8,mu:9.5,al:2,fr:.55,pu:.24},{as:1.1,bo:8.2,mu:9.5,al:6,fr:.38,pu:.29},{as:1.0,bo:7.8,mu:8.5,al:11,fr:.25,pu:.34}];
@@ -128,7 +134,7 @@ function passo(p,e,dt,perto){
   const d=p.x-eixoX(p.s),a=Math.abs(d),ds=Math.cos(p.yaw),dx=Math.sin(p.yaw),y0=solo(p.x,p.s);
   const inc=cl((solo(p.x+dx*1.2,p.s+ds*1.2)-solo(p.x-dx*.6,p.s-ds*.6))/1.8,-1.1,1.1);
   const freio=leve&&ey>.4?(ey-.4)/.6:0,agacha=leve&&ey<-.35?1:0;
-  if(leve){const fora=ss(2.6,5,a);let ac=-G*inc*1.25+(p.v<15?3.6:0)-.0025*p.dr*(1-.3*p.vac)*(agacha?.72:1)*(1-.08*up.aero-.05*up.vel)*p.v*p.v*(1+fora*.35)-fora*1.5-freio*18;if(p.fim)ac-=12;p.v=cl(p.v+ac*dt,p.fim?0:2.5,p.ia?VM-1:vm+(agacha?4:0));
+  if(leve){const fora=ss(2.6,5,a);let ac=-G*inc*1.25+(p.v<15?3.6:0)-.0025*p.dr*(1-.3*p.vac)*(agacha?.72:1)*(1-.08*up.aero-.05*up.vel)*p.v*p.v*(1+fora*.35)-fora*1.5-freio*18;if(p.fim)ac-=12;p.v=cl(p.v+ac*dt,p.fim?0:2.5,p.ia?VM-1+(p.jv||0):vm+(agacha?4:0));
     const lat=(solo(p.x+.5,p.s)-solo(p.x-.5,p.s));p.sl+=(-lat*4)*dt;p.sl*=1-Math.min(1,(FASE.gelo?1.5+.9*up.ader:3.6)*dt);if(FASE.gelo)p.sl-=p.gira*p.v*.30*(1-.35*up.ader)*dt}else{p.v-=.0003*p.v*p.v*dt;p.sl*=1-.4*dt}
   p.s+=p.v*ds*dt;p.x+=(p.v*dx+p.sl)*dt;
   const g=solo(p.x,p.s),vg=(g-y0)/dt;
@@ -188,7 +194,7 @@ function contato(a,b,dt){
   const px=.82-Math.abs(x),ps=1.8-Math.abs(s),sg=Math.sign(x)||1;
   if(px*1.7<ps||Math.abs(s)<.9){ // lado a lado
     const va=a.v*Math.sin(a.yaw)+a.sl,vb=b.v*Math.sin(b.yaw)+b.sl,rel=(va-vb)*sg;a.x-=sg*px*.5;b.x+=sg*px*.5;
-    if(rel>0){const j=rel*.74;a.sl-=sg*j;b.sl+=sg*j;const k=Math.min(rel,9)*.62;a.vb+=sg*k*.8;b.vb-=sg*k;a.vbx-=sg*k*.35;b.vbx+=sg*k*.35;a.yaw-=sg*rel*.012;b.yaw+=sg*rel*.012;if(rel>1.2&&a.cont<=0){a.cont=b.cont=.22;batida(a.ia?b:a,cl(rel/6,.2,1.2),a,b)}}}
+    if(rel>0){const j=rel*.74;const pe=p=>p.ia?RIVAL[p.id].peso:1,ra=pe(b)/pe(a);a.sl-=sg*j*ra;b.sl+=sg*j/ra;const k=Math.min(rel,9)*.62;a.vb+=sg*k*.8*ra;b.vb-=sg*k/ra;a.vbx-=sg*k*.35;b.vbx+=sg*k*.35;a.yaw-=sg*rel*.012;b.yaw+=sg*rel*.012;if(rel>1.2&&a.cont<=0){a.cont=b.cont=.22;batida(a.ia?b:a,cl(rel/6,.2,1.2),a,b)}}}
   else{const f=s>0?b:a,t=s>0?a:b,rel=t.v-f.v;t.s-=ps*.6;f.s+=ps*.4;if(rel>0){t.v-=rel*.75;f.v+=rel*.45;const k=(Math.random()<.5?-1:1);t.vb+=k*Math.min(7,1.2+rel*.45);f.vb-=k*Math.min(5,rel*.3);t.vc+=2;if(rel>1&&t.cont<=0){t.cont=f.cont=.25;batida(t.ia?f:t,cl(rel/8,.2,1.2),a,b)}}}}
 function fino(a,b,dt){if(a.ia&&b.ia)return;const p=a.ia?b:a,o=a.ia?a:b;p.finoT=(p.finoT||0)-dt;if(p.queda>0||o.queda>0||p.cont>0){p.fn=null;return}const s=o.s-p.s,x=Math.abs(o.x-p.x),y=Math.abs(o.y-p.y),perto=Math.abs(s)<2.2&&x<1.75&&x>.8&&y<2;
   if(perto&&(p.ar&&p.tAr>.25||Math.abs(p.v-o.v)>1.5)){p.fn={o,t:0}}else if(p.fn&&p.fn.o===o){p.fn.t+=dt;if(p.fn.t>.12){p.fn=null;if(p.finoT<=0){p.finoT=3;nome(p,p.ar?'Fino no ar':'Tirou fino do rival',p.ar?400:200);p.v=Math.min(p.v+3,VM+4)}}}}
@@ -267,6 +273,8 @@ addEventListener('keyup',e=>{tc[e.code]=0;lado();if(e.code=='Space')ent.seg=fals
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausa(true)});document.addEventListener('touchmove',e=>{if(!(e.target.closest&&e.target.closest('.rola,.rol,#lista,.abas,#cats,#itens')))e.preventDefault()},{passive:false});document.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ---- laço principal ----
+const _pt=V3();function plaquinhas(){const on=estado=='jogo'&&P.queda<=0;for(let i=0;i<2;i++){const e=$('tag'+i),r=RS[i];let v=0,x=0,y=0,d=0;if(on&&r&&rivais[i].g.visible){d=Math.hypot(r.x-cam.position.x,r.y-cam.position.y,-r.s-cam.position.z);_pt.set(r.x,r.y+2.15+d*.012,-r.s).project(cam);x=(_pt.x*.5+.5)*innerWidth;y=(-_pt.y*.5+.5)*innerHeight;v=_pt.z<1&&Math.abs(_pt.x)<.96&&_pt.y<.9&&_pt.y>-.8&&d>3&&d<140}
+  const o=v?cl((140-d)/50)*cl((d-3)/1.5):0;x=cl(x,contagem>0?72:48,innerWidth-(contagem>0?72:48));if(e._o!==o){e._o=o;e.style.opacity=o}if(o)e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%) scale(${cl(1.12-d*.008,.62,1).toFixed(2)})`;const f=contagem>0;if(e._f!==f){e._f=f;e.classList.toggle('fala',f)}}}
 let VP=null;const sombras=(a,b)=>{const f=(u,p)=>{const h=Math.max(0,p.y-solo(p.x,p.s));u.value.set(p.x,-p.s,1+h*1.6,.72/(1+h*.35))};f(U.uP,a);f(U.uR,b);
   if(FASE.tm[3]){U.uFp.value.set(a.x+Math.sin(a.yaw)*.6,a.y+1.15,-a.s-.6*Math.cos(a.yaw),estado=='garagem'?.5:1);const q=Math.max(-.8,(a.pit||0)*.8)-.09;U.uFd.value.set(Math.sin(a.yaw)*Math.cos(q),Math.sin(q),-Math.cos(a.yaw)*Math.cos(q)).normalize();{const f=eu.g.visible?1.15:-.35;lanterna.position.set(a.x+Math.sin(a.yaw)*f,a.y+(eu.g.visible?1.1:1.7),-a.s-Math.cos(a.yaw)*f)};lanterna.target.position.copy(lanterna.position).addScaledVector(U.uFd.value,10)}else U.uFp.value.w=0};
 const lanterna=new THREE.SpotLight(0xffe2b4,0,70,.52,.6,1.4);cena.add(lanterna,lanterna.target);
@@ -279,9 +287,9 @@ function simula(dt){
   if(anda){if(estado=='jogo')tempo+=dt;acum=Math.min(acum+dt,.12);const h=1/120;while(acum>=h){acum-=h;
       const auto=estado!='jogo';entD.lane=auto?Math.sin(P.s*.02)*.8:0;const e=auto?piloto(P,entD):ent;passo(P,e,h,true);
       const dP=P.x-eixoX(P.s),pr=cl(P.s/FIM);
-      for(const r of RS){const gap=r.s-P.s,al=(r.id?mix(4,-7,pr):mix(9,2,pr))+dif.al*(r.id?.8:1);r.dr=auto?1:gap>al?1+cl((gap-al)*.022,0,dif.fr*(P.queda>0?.5:1)):1-cl((al-gap)*.006,0,dif.pu);
+      for(const r of RS){const gap=r.s-P.s,al=(r.id?mix(4,-7,pr):mix(9,2,pr))+dif.al*(r.id?.8:1);r.dr=auto?1:gap>al?1+cl((gap-al)*.022,0,dif.fr*(P.queda>0?.5:1)):1-cl((al-gap)*.006,0,dif.pu);if(!auto){const R=RIVAL[r.id],cu=cl(Math.abs(arr(cK,r.s))*170);r.dr*=1+mix(R.reta,R.curva,cu)*.6;r.jv=R.vm}
         // linha do rival: perto de você, disputa o espaço
-        let ln=(r.id?1.7:-1.6)+Math.sin(r.s*.019+r.id*2)*.7;if(!auto&&P.queda<=0&&Math.abs(gap)<13){const br=Math.sin(agora*.55+r.id*2.4);if(Math.abs(gap)<3&&br>.25)ln=dP;else if(Math.abs(gap)>=2)ln=dP+(r.x-P.x>0?1.25:-1.25)}
+        let ln=(r.id?1.7:-1.6)+Math.sin(r.s*.019+r.id*2)*.7;if(!auto&&P.queda<=0&&Math.abs(gap)<13){const br=Math.sin(agora*.55+r.id*2.4);if(Math.abs(gap)<3&&br>.75-1.4*RIVAL[r.id].briga)ln=dP;else if(Math.abs(gap)>=2)ln=dP+(r.x-P.x>0?1.25:-1.25)}
         if(!auto&&camera>0&&gap<-.5&&gap>-9&&Math.abs(ln-dP)<2.1)ln=dP+(r.x>P.x?2.1:-2.1);r.ln=(r.ln??ln)+(ln-(r.ln??ln))*h*(camera>0&&gap<0&&gap>-9?3.4:1.6);r.e.lane=cl(r.ln,-4.5,4.5);piloto(r,r.e);r.e.y=gap>130?1:0;
         const big=SALTOS.some(j=>j.g&&!j.asa&&r.s>j.s&&r.s<j.s+110);if(big&&r.tAr>.5&&!r.ja){r.ja=1;r.e.pulo=true;if(r.id)r.e.x=1}r.e.man=big&&r.tAr>.8&&r.tAr<(r.id?2.1:1.7)&&!r.girP&&!r.girY;r.e.mdir=r.id?(r.s>1800?4:3):(r.s>1800?5:1);if(!r.ar)r.ja=0;passo(r,r.e,h,Math.abs(gap)<40);
         if(r.s>=FIM&&!r.fim)r.fim=1}
@@ -289,7 +297,7 @@ function simula(dt){
       for(const p of T){let v=0;if(p.queda<=0&&!p.ar)for(const o of T)if(o!==p&&o.queda<=0){const f=o.s-p.s;if(f>1.9&&f<17&&Math.abs(o.x-p.x)<1.15)v=1}p.vac+=(v-p.vac)*h*4}
       if(estado=='jogo'&&P.s>=FIM&&P.queda<=0&&!P.ar){termina();break}
       if(estado=='inicio'&&P.s>FIM-260){monta(true);cSuave=null}}}
-  R_=RS.reduce((a,b)=>Math.abs(b.s-P.s)<Math.abs(a.s-P.s)?b:a);uVento.value=cl(Math.hypot(P.v,P.vy)/45);
+  plaquinhas();R_=RS.reduce((a,b)=>Math.abs(b.s-P.s)<Math.abs(a.s-P.s)?b:a);uVento.value=cl(Math.hypot(P.v,P.vy)/45);
   dRodas+=dt;if(dRodas>.028&&anda){dRodas=0;for(const p of[P,...RS])if(!p.ar&&p.queda<=0&&p.v>7&&(p!==P||camera>0||estado!='jogo')){const q=V3(p.x-Math.sin(p.yaw)*.7,p.y+.08,-p.s+.7);poeira.solta(q,V3((Math.random()-.5)*1.2,.5+Math.random()*.7,-p.v*.35),.35+Math.random()*.5,.9,0);if(Math.random()<.5)poeira.solta(q,V3((Math.random()-.5)*2.4,1.5+Math.random()*2.6,-p.v*.55),.03,.7,1)}}
   poeira.passo(dt);
   if(P.av.length&&estado=='jogo'){const[a,b]=P.av.shift();avisa(a,b);if(b)som('ponto')}P.av.length=Math.min(P.av.length,2);
@@ -333,7 +341,7 @@ function talvezSuba(){if(nivel>piso&&folga>5){folga=0;poeNivel(nivel-1)}}
 function detalhe(){for(let i=0;i<2;i++){const b=rivais[i],p=RS[i];if(!p)continue;const L=b.miudo||(b.miudo=(()=>{const a=[];b.g.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh){o.geometry.boundingSphere||o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius<.125)a.push(o)}});return a})());const d=Math.hypot(p.s-cp.z*-1,p.y-cp.y),v=d<26;if(b.mv!==v){b.mv=v;for(const o of L)o.layers.set(v?0:9)}}}
 addEventListener('resize',()=>{if(rM)tamanho()});
 let pmG=null,ceE=null,envA=null;
-function montaPista(){pistaG.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.isInstancedMesh)o.dispose()}});pistaG.clear();faixa('LARGADA',14,'#ffd31a','#14180a');faixa('CHEGADA',FIM,'#c4121d','#ffffff');decks();enfeites();torcida();
+function montaPista(){pistaG.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.isInstancedMesh)o.dispose()}});pistaG.clear();faixa('BIKE 360°',14,'#10203c','#ffffff');faixa('CHEGADA',FIM,'#c4121d','#ffffff');decks();enfeites();torcida();
   const mb=M(0xffd31a,.7,0,{side:2,emissive:0xffd31a,emissiveIntensity:FASE.tm[3]?1.6:0}),mh=M(0x22241c,.7);for(const j of SALTOS)for(const k of[-1,1])for(const u of[-12,-1]){const x=eixoX(j.s+u)+k*3.6,y=solo(x,j.s+u);pistaG.add(tubo(V3(x,y-.2,-j.s-u),V3(x,y+1.5,-j.s-u),.018,mh));const f=new THREE.Mesh(new THREE.PlaneGeometry(.42,.6),mb);f.position.set(x+k*.22,y+1.2,-j.s-u);pistaG.add(f)}
   // luz geral da fase
   luz.color.set(FASE.luz[0]);luz.intensity=FASE.luz[1];ceuL.color.set(FASE.hemi[0]);ceuL.groundColor.set(FASE.hemi[1]);ceuL.intensity=FASE.hemi[2];lanterna.intensity=FASE.tm[3]?90:0;for(const b of[eu,...rivais])b.luzes(FASE.tm[3]);
@@ -345,7 +353,7 @@ async function aquece(){for(const k in U){const t=U[k].value;if(t&&t.isTexture&&
 $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();self.falhou&&falhou()});
 async function partida(){
   tamanho();lerLink();if(sel>=SV.lib)sel=0;await criaMundo(carga,sel);faseAtual=sel;
-  eu=criaBike(visual());rivais=[criaBike({num:'13',nome:'CASCA',tinta:'#fff',calca:0x1a1718,quadro:0x24262a,camisa:0x9a0d16,camisa2:0xd9d0c0,capacete:0xefeae0,tenis:0xd8d2c4}),criaBike({num:'44',nome:'ONÇA',tinta:'#fff',calca:0x1b1a16,quadro:0x2a2418,camisa:0xc77a08,camisa2:0x14120e,capacete:0x1b1a18,tenis:0x2a2822})];mao=criaGuidao(visual());cam.add(mao);for(const b of[eu,...rivais]){b.rag=new Boneco(b);cena.add(b.g)}vesteEu();
+  eu=criaBike(visual());rivais=RIVAL.map(r=>criaBike(r.cor));mao=criaGuidao(visual());cam.add(mao);for(const b of[eu,...rivais]){b.rag=new Boneco(b);cena.add(b.g)}vesteEu();
   poeira=criaPoeira();cena.add(poeira);montaPista();
   for(const b of[eu,...rivais])b.g.traverse(o=>{if(o.isMesh){o.receiveShadow=true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.castShadow=o.isSkinnedMesh||o.geometry.boundingSphere.radius>.09}});
   monta(true);estado='inicio';ajustaGuidao();pintaFases();

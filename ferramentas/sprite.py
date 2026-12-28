@@ -1,5 +1,5 @@
 import base64,numpy as np,cv2
-from rig import pagina
+from riga import pagina
 from cenas import JS
 from PIL import Image
 W,H=900,680
