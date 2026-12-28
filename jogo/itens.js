@@ -1,6 +1,8 @@
 // Itens da pista: coletáveis, power-ups, obstáculos do Desafio Extremo, objetos de beira e modos de jogo.
-const MODOS={classica:{n:'Clássica',d:'Corrida contra Tremba e Rapidão'},tempo:{n:'Contra o tempo',d:'Sozinho na pista, atrás da medalha'},sobrev:{n:'Sobrevivência',d:'Uma queda e acabou'},extremo:{n:'Extremo',d:'Obstáculos móveis e pontos em dobro. Gasta 1 ticket'}};
+const MODOS={classica:{n:'Clássica',d:'Corrida contra Tremba e Rapidão'},tempo:{n:'Contra o tempo',d:'Sozinho na pista, atrás da medalha'},sobrev:{n:'Sobrevivência',d:'Uma queda e acabou'},extremo:{n:'Extremo',d:'Obstáculos móveis e pontos em dobro'}};
 let MODO='classica';
+// itens na pista (moedas, raros e power-ups): desligados a pedido, porque atrapalhavam a descida
+const COM_ITENS=false;
 const META=[[97.5,101,109],[99.5,103,112],[95.5,99,107],[103.5,107,116]]; // ouro, prata e bronze em cada fase
 // nome, pontos, cor do brilho, duração do efeito
 const TIPO={moeda:{p:25},estrela:{n:'Estrela',p:150,c:0xffc21a},cristal:{n:'Cristal raro',p:400,c:0x2fb4ff},coroa:{n:'Coroa real',p:1500,c:0xffb400},chave:{n:'Chave do portal',p:500,c:0xffd84a},ticket:{n:'Ticket de desafio',p:100,c:0xb44dff},
@@ -47,14 +49,14 @@ function montaItens(){matItens();for(const k in malhas){pistaG.remove(malhas[k])
   for(const j of SALTOS){const y0=solo(eixoX(j.s),j.s);if(!j.g)for(let i=0;i<5;i++){const s=j.s+7+i*6,x=eixoX(s);ITENS.push({t:'moeda',s,x,y:Math.max(solo(x,s)+1,y0+1.2+.16*(s-j.s)-.0058*(s-j.s)**2)})}
     else for(let i=0;i<6;i++){const t=.45+i*.24,s=j.s+t*47;ITENS.push({t:'moeda',s,x:eixoX(s),y:y0+1-11.5*t*t,q:1})}}
   {const A=ALVO.aneis;if(A[2])ITENS.push({t:'coroa',s:A[2].s,x:A[2].x,y:A[2].y,q:1});if(A[4]&&f<3)ITENS.push({t:'chave',s:A[4].s,x:A[4].x,y:A[4].y,q:1})}
-  ITENS.sort((a,b)=>a.s-b.s);for(const i of ITENS){i.ox=i.x;i.oy=i.y;i.os=i.s}
+  if(!COM_ITENS)ITENS=[];ITENS.sort((a,b)=>a.s-b.s);for(const i of ITENS){i.ox=i.x;i.oy=i.y;i.os=i.s}
   // obstáculos do Desafio Extremo
   const LO=[];for(let s=230;s<FIM-120;s+=10)if(livreIt(s,55,110)&&Math.max(arr(wE,s),arr(wD,s))<.4)LO.push(s);const tp=['serra','tronco','pedra','plataforma'];let u=-999,n=0;for(const s of LO)if(s-u>105){u=s;const t=tp[(n+f)%4];OBS.push({t,s,s0:s,f:R()*6.28,a:0,n:n++,x:eixoX(s),y:solo(eixoX(s),s)})}
   const cont={};for(const i of ITENS)cont[i.t]=(cont[i.t]||0)+1;for(const t in cont){const m=new THREE.InstancedMesh(GEO[t].g||(GEO[t].g=GEO[t]()),mIt,cont[t]);m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);malhas[t]=m;pistaG.add(m)}
-  const np=ITENS.filter(i=>i.t!='moeda').length;bolhas=new THREE.InstancedMesh(new THREE.SphereGeometry(.78,20,14),mBo,np);{const c=new THREE.Color();let k=0;for(const i of ITENS)if(i.t!='moeda')bolhas.setColorAt(k++,c.set(TIPO[i.t].c))}bolhas.frustumCulled=false;bolhas.renderOrder=950;pistaG.add(bolhas);montaObs();beiras(R);itensZera()}
+  bolhas=null;const np=ITENS.filter(i=>i.t!='moeda').length;if(np){bolhas=new THREE.InstancedMesh(new THREE.SphereGeometry(.78,20,14),mBo,np);{const c=new THREE.Color();let k=0;for(const i of ITENS)if(i.t!='moeda')bolhas.setColorAt(k++,c.set(TIPO[i.t].c))}bolhas.frustumCulled=false;bolhas.renderOrder=950;pistaG.add(bolhas)}montaObs();beiras(R);itensZera()}
 function itensZera(){for(const i of ITENS){i.ok=0;i.x=i.ox;i.y=i.oy;i.s=i.os;i.k=1;if(i.t=='chave'&&self.semChave&&semChave())i.ok=1}for(const o of OBS)o.s=o.s0;for(const id in chips)chips[id].remove(),delete chips[id];serieM=0;colh={}}
 let serieM=0,serieT=0,colh={};
-const comItens=()=>MODO!='tempo';
+const comItens=()=>COM_ITENS&&MODO!='tempo';
 function pegaItem(p,i){i.ok=1;const T=TIPO[i.t],fx=p.fx;colh[i.t]=(colh[i.t]||0)+1;
   if(i.t=='moeda'){serieM=agora-serieT<1.2?Math.min(serieM+1,12):0;serieT=agora;p.pts+=Math.round(T.p*(1+.5*(p.up.moeda||0)));nota(880*Math.pow(2,[0,2,4,5,7,9,11,12,14,16,17,19,21][serieM]/12),.12,.10);return}
   if(T.p){nome(p,T.n,T.p);nota(1318,.16,.2);nota(1976,.3,.2,.07);treme(12);if(i.t=='chave'&&self.achouChave)achouChave();if(i.t=='ticket'&&self.achouTicket)achouTicket();return}
@@ -91,10 +93,10 @@ function beiras(R){const G={},mm=M(0xffffff,.75,0,{vertexColors:true},.18);
   // arcos infláveis na largada e na chegada
   for(const s of[12.4,FIM-1.6]){const c=new THREE.CatmullRomCurve3([[-5.2,-1],[-5.1,3.2],[-3.9,5.9],[-1.6,6.9],[1.6,6.9],[3.9,5.9],[5.1,3.2],[5.2,-1]].map(a=>V3(a[0],a[1],0))),g=new THREE.TubeGeometry(c,60,.62,14),n=g.attributes.position.count,co=new Float32Array(n*3),a=new THREE.Color(0x1546c8),b=new THREE.Color(0xf0efe9);for(let i=0;i<n;i++){const u=Math.floor(i/15)/60,q=u<.10||u>.90||Math.abs(u-.27)<.035||Math.abs(u-.73)<.035?b:a;co.set([q.r,q.g,q.b],i*3)}g.setAttribute('color',new THREE.BufferAttribute(co,3));const m=new THREE.Mesh(g,M(0xffffff,.42,0,{vertexColors:true},.05)),x=eixoX(s);m.position.set(x,solo(x,s),-s);m.rotation.y=-rumo(s);pistaG.add(m)}}
 const _C=new THREE.Color(),_D=new THREE.Object3D(),_Z=new THREE.Matrix4().makeScale(0,0,0);
-function itensDesenha(t){if(!bolhas)return;const on=comItens()&&estado!='carga',c={};let k=0;for(const i of ITENS){const m=malhas[i.t],d=i.s-P.s,v=on&&!i.ok&&d>-14&&d<230,mo=i.t=='moeda';
+function itensDesenha(t){const on=comItens()&&estado!='carga',c={};let k=0;for(const i of ITENS){const m=malhas[i.t],d=i.s-P.s,v=on&&!i.ok&&d>-14&&d<230,mo=i.t=='moeda';
     if(v){const n=c[i.t]=(c[i.t]??-1)+1,e=(mo?1:1.15)*(i.q&&!mo?1.9:1)*ss(230,190,d);_D.position.set(i.x,i.y+(mo?0:.12*Math.sin(t*2.4+i.os)),-i.s);_D.rotation.set(0,t*(mo?3.2:1.7)+i.os*.3,0);_D.scale.setScalar(e);_D.updateMatrix();m.setMatrixAt(n,_D.matrix);
     if(!mo){_D.rotation.set(0,0,0);_D.updateMatrix();bolhas.setMatrixAt(k,_D.matrix);bolhas.setColorAt(k,_C.set(TIPO[i.t].c));k++}}}
-  for(const q in malhas){const m=malhas[q];m.count=(c[q]??-1)+1;m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}bolhas.count=k;bolhas.visible=k>0;bolhas.instanceMatrix.needsUpdate=true;if(bolhas.instanceColor)bolhas.instanceColor.needsUpdate=true;
+  for(const q in malhas){const m=malhas[q];m.count=(c[q]??-1)+1;m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}if(bolhas){bolhas.count=k;bolhas.visible=k>0;bolhas.instanceMatrix.needsUpdate=true;if(bolhas.instanceColor)bolhas.instanceColor.needsUpdate=true;}
   const ex=MODO=='extremo';for(const q in obsM)obsM[q].visible=ex;if(ex){const n={serra:0,tronco:0,pedra:0,plataforma:0},T=estado=='jogo'?tempo:t;for(const o of OBS){const x0=eixoX(o.s0),a=n[o.t]++;let y=solo(x0,o.s0);
       if(o.t=='serra'){o.x=x0+Math.sin(T*1.5+o.f)*3.3;y=solo(o.x,o.s);_D.position.set(o.x,y+.35,-o.s);_D.rotation.set(0,0,-t*9);_D.scale.setScalar(1);_D.updateMatrix();obsM.serra.setMatrixAt(a,_D.matrix);_D.position.set(x0,y+.03,-o.s);_D.rotation.set(0,-rumo(o.s),0);_D.updateMatrix();obsM.trilho.setMatrixAt(a,_D.matrix)}
       else if(o.t=='plataforma'){o.x=x0+Math.sin(T*.8+o.f)*2.4;y=solo(o.x,o.s);if(P.s<o.s-20)o.usou=0;_D.position.set(o.x,y,-o.s);_D.rotation.set(0,-rumo(o.s),0);_D.scale.setScalar(1);_D.updateMatrix();obsM.plataforma.setMatrixAt(a,_D.matrix)}
